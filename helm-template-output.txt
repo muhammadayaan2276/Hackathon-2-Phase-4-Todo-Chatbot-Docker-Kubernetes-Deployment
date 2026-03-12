@@ -1,0 +1,500 @@
+---
+# Source: Todo-Chatbot/templates/serviceaccount.yaml
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: todo-app
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+automountServiceAccountToken: true
+---
+# Source: Todo-Chatbot/templates/secrets-postgresql.yaml
+apiVersion: v1
+kind: Secret
+metadata:
+  name: todo-app-postgresql-secret
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+type: Opaque
+stringData:
+  postgres-password: "password"
+---
+# Source: Todo-Chatbot/templates/pvc-postgresql.yaml
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: todo-app-postgresql-pvc
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgresql
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+  storageClassName: standard
+---
+# Source: Todo-Chatbot/templates/service-backend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-app-backend
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: backend
+spec:
+  type: NodePort
+  ports:
+    - port: 8000
+      targetPort: 8000
+      protocol: TCP
+      name: http
+      nodePort: 30001
+  selector:
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/component: backend
+---
+# Source: Todo-Chatbot/templates/service-frontend.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-app-frontend
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: frontend
+spec:
+  type: NodePort
+  ports:
+    - port: 3000
+      targetPort: 3000
+      protocol: TCP
+      name: http
+      nodePort: 30000
+  selector:
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/component: frontend
+---
+# Source: Todo-Chatbot/templates/service-postgresql.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-app-postgresql
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgresql
+spec:
+  type: ClusterIP
+  ports:
+    - port: 5432
+      targetPort: 5432
+      protocol: TCP
+      name: postgres
+  selector:
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/component: postgresql
+---
+# Source: Todo-Chatbot/templates/service.yaml
+# DEPRECATED: This file is kept for reference only.
+# Use the individual service files:
+# - service-frontend.yaml
+# - service-backend.yaml
+# - service-postgresql.yaml
+#
+# The old single service approach has been replaced with
+# separate services for each component.
+
+apiVersion: v1
+kind: Service
+metadata:
+  name: todo-app-deprecated
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/deprecated": "true"
+    "helm.sh/deprecated-note": "Use service-frontend.yaml, service-backend.yaml, and service-postgresql.yaml instead"
+spec:
+  # This service is no longer used. See individual component services.
+  type: ClusterIP
+  ports:
+    - port: 80
+      targetPort: http
+      protocol: TCP
+      name: http
+  selector:
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+---
+# Source: Todo-Chatbot/templates/deployment-backend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-app-backend
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: Todo-Chatbot
+      app.kubernetes.io/instance: todo-app
+      app.kubernetes.io/component: backend
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: Todo-Chatbot-1.0.0
+        app.kubernetes.io/name: Todo-Chatbot
+        app.kubernetes.io/instance: todo-app
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: backend
+    spec:
+      serviceAccountName: todo-app
+      containers:
+        - name: backend
+          image: "todo-backend:latest"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+              protocol: TCP
+          env:
+            - name: BETTER_AUTH_SECRET
+              value: "your-super-secret-jwt-key-change-in-production"
+            - name: DATABASE_URL
+              value: "postgresql://user:password@todo-app-postgresql:5432/todo_db"
+            - name: OPENROUTER_API_KEY
+              value: ""
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Source: Todo-Chatbot/templates/deployment-frontend.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-app-frontend
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: frontend
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: Todo-Chatbot
+      app.kubernetes.io/instance: todo-app
+      app.kubernetes.io/component: frontend
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: Todo-Chatbot-1.0.0
+        app.kubernetes.io/name: Todo-Chatbot
+        app.kubernetes.io/instance: todo-app
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: frontend
+    spec:
+      serviceAccountName: todo-app
+      containers:
+        - name: frontend
+          image: "todo-frontend:latest"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 3000
+              protocol: TCP
+          env:
+            - name: NODE_ENV
+              value: "production"
+            - name: NEXT_PUBLIC_API_URL
+              value: "http://todo-app-backend:8000"
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 128Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 30
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 3000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+---
+# Source: Todo-Chatbot/templates/deployment-postgresql.yaml
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-app-postgresql
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/component: postgresql
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: Todo-Chatbot
+      app.kubernetes.io/instance: todo-app
+      app.kubernetes.io/component: postgresql
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: Todo-Chatbot-1.0.0
+        app.kubernetes.io/name: Todo-Chatbot
+        app.kubernetes.io/instance: todo-app
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/component: postgresql
+    spec:
+      containers:
+        - name: postgresql
+          image: "postgres:15"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: postgres
+              containerPort: 5432
+              protocol: TCP
+          env:
+            - name: POSTGRES_DB
+              value: "todo_db"
+            - name: POSTGRES_USER
+              value: "user"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: todo-app-postgresql-secret
+                  key: postgres-password
+          resources:
+            limits:
+              cpu: 500m
+              memory: 512Mi
+            requests:
+              cpu: 100m
+              memory: 256Mi
+          livenessProbe:
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            tcpSocket:
+              port: 5432
+          readinessProbe:
+            initialDelaySeconds: 5
+            periodSeconds: 5
+            tcpSocket:
+              port: 5432
+          volumeMounts:
+            - name: postgresql-data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: postgresql-data
+          persistentVolumeClaim:
+            claimName: todo-app-postgresql-pvc
+---
+# Source: Todo-Chatbot/templates/deployment.yaml
+# DEPRECATED: This file is kept for reference only.
+# Use the individual deployment files:
+# - deployment-frontend.yaml
+# - deployment-backend.yaml
+# - deployment-postgresql.yaml
+#
+# The old single deployment approach has been replaced with
+# separate deployments for better scalability and maintenance.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: todo-app-deprecated
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/deprecated": "true"
+    "helm.sh/deprecated-note": "Use deployment-frontend.yaml, deployment-backend.yaml, and deployment-postgresql.yaml instead"
+spec:
+  # This deployment is no longer used. See individual component deployments.
+  replicas: 0
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: Todo-Chatbot
+      app.kubernetes.io/instance: todo-app
+  template:
+    metadata:
+      labels:
+        helm.sh/chart: Todo-Chatbot-1.0.0
+        app.kubernetes.io/name: Todo-Chatbot
+        app.kubernetes.io/instance: todo-app
+        app.kubernetes.io/version: "1.0.0"
+        app.kubernetes.io/managed-by: Helm
+    spec:
+      containers:
+        - name: deprecated
+          image: nginx
+          ports:
+            - name: http
+              containerPort: 80
+---
+# Source: Todo-Chatbot/templates/ingress.yaml
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: todo-app
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: "todo.local"
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: todo-app-frontend
+                port:
+                  number: 3000
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: todo-app-backend
+                port:
+                  number: 8000
+---
+# Source: Todo-Chatbot/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "todo-app-test-frontend"
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['todo-app-frontend:3000']
+  restartPolicy: Never
+---
+# Source: Todo-Chatbot/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "todo-app-test-backend"
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['todo-app-backend:8000/health']
+  restartPolicy: Never
+---
+# Source: Todo-Chatbot/templates/tests/test-connection.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "todo-app-test-postgresql"
+  labels:
+    helm.sh/chart: Todo-Chatbot-1.0.0
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/version: "1.0.0"
+    app.kubernetes.io/managed-by: Helm
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: pg-isready
+      image: postgres:15
+      command: ['pg_isready']
+      args: ['-h', 'todo-app-postgresql', '-p', '5432', '-U', 'user']
+  restartPolicy: Never

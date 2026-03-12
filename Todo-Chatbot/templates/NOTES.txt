@@ -1,0 +1,95 @@
+🎉 Thank you for installing Todo-Chatbot!
+
+📦 Chart Version: {{ .Chart.Version }}
+🚀 App Version: {{ .Chart.AppVersion }}
+
+🌟 Getting Started with Minikube:
+
+1. Build Docker images locally:
+   
+   # Frontend
+   cd frontend
+   docker build -t todo-frontend:latest .
+   
+   # Backend
+   cd backend
+   docker build -t todo-backend:latest .
+   
+   # Load images into minikube
+   minikube image load todo-frontend:latest
+   minikube image load todo-backend:latest
+
+2. Deploy the application:
+   
+   helm install todo-app ./Todo-Chatbot --namespace todo --create-namespace
+
+3. Access the application:
+
+{{- if .Values.ingress.enabled }}
+   🌐 Via Ingress:
+   
+   # Add to your hosts file (C:\Windows\System32\drivers\etc\hosts on Windows):
+   # $(minikube ip) todo.local
+   
+   # Then access:
+   Frontend: http://todo.local
+   Backend API: http://todo.local/api
+   
+{{- else if eq .Values.service.frontend.type "NodePort" }}
+   🔌 Via NodePort:
+   
+   # Get minikube IP
+   export MINIKUBE_IP=$(minikube ip)
+   
+   Frontend: http://$MINIKUBE_IP:{{ .Values.service.frontend.nodePort }}
+   Backend API: http://$MINIKUBE_IP:{{ .Values.service.backend.nodePort }}
+   
+{{- else }}
+   📡 Via Port Forward:
+   
+   # Frontend
+   kubectl port-forward svc/{{ include "Todo-Chatbot.fullname" . }}-frontend 3000:3000 -n {{ .Release.Namespace }}
+   
+   # Backend
+   kubectl port-forward svc/{{ include "Todo-Chatbot.fullname" . }}-backend 8000:8000 -n {{ .Release.Namespace }}
+   
+   Then access:
+   Frontend: http://localhost:3000
+   Backend API: http://localhost:8000
+{{- end }}
+
+4. Check deployment status:
+   
+   kubectl get pods -n {{ .Release.Namespace }}
+   kubectl get services -n {{ .Release.Namespace }}
+   kubectl get ingress -n {{ .Release.Namespace }}
+
+5. View logs:
+   
+   # Frontend logs
+   kubectl logs -f deployment/{{ include "Todo-Chatbot.fullname" . }}-frontend -n {{ .Release.Namespace }}
+   
+   # Backend logs
+   kubectl logs -f deployment/{{ include "Todo-Chatbot.fullname" . }}-backend -n {{ .Release.Namespace }}
+   
+   # PostgreSQL logs
+   kubectl logs -f deployment/{{ include "Todo-Chatbot.fullname" . }}-postgresql -n {{ .Release.Namespace }}
+
+6. Database Access:
+   
+   PostgreSQL is running internally on:
+   Host: {{ include "Todo-Chatbot.fullname" . }}-postgresql.{{ .Release.Namespace }}.svc.cluster.local
+   Port: 5432
+   Database: {{ .Values.postgresql.auth.database }}
+   User: {{ .Values.postgresql.auth.username }}
+
+7. Uninstall:
+   
+   helm uninstall todo-app -n {{ .Release.Namespace }}
+
+📝 Notes:
+- Make sure minikube is running: minikube start
+- Enable ingress addon: minikube addons enable ingress
+- For minikube tunnel (LoadBalancer): minikube tunnel
+
+Happy coding! 🚀

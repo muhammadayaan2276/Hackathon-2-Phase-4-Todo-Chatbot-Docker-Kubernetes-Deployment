@@ -1,0 +1,35 @@
+# DEPRECATED: This file is kept for reference only.
+# Use the individual deployment files:
+# - deployment-frontend.yaml
+# - deployment-backend.yaml
+# - deployment-postgresql.yaml
+#
+# The old single deployment approach has been replaced with
+# separate deployments for better scalability and maintenance.
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "Todo-Chatbot.fullname" . }}-deprecated
+  labels:
+    {{- include "Todo-Chatbot.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/deprecated": "true"
+    "helm.sh/deprecated-note": "Use deployment-frontend.yaml, deployment-backend.yaml, and deployment-postgresql.yaml instead"
+spec:
+  # This deployment is no longer used. See individual component deployments.
+  replicas: 0
+  selector:
+    matchLabels:
+      {{- include "Todo-Chatbot.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "Todo-Chatbot.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: deprecated
+          image: nginx
+          ports:
+            - name: http
+              containerPort: 80

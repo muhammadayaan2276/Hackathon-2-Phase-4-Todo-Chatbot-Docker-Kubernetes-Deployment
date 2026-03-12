@@ -1,0 +1,190 @@
+# Default values for Todo-Chatbot.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+# Image configuration for each service
+image:
+  # Frontend image - build locally with: docker build -t frontend:latest ./frontend
+  frontend:
+    repository: frontend
+    tag: "latest"
+    pullPolicy: Never
+  
+  # Backend image - build locally with: docker build -t backend:latest ./backend
+  backend:
+    repository: backend
+    tag: "latest"
+    pullPolicy: Never
+  
+  # PostgreSQL image
+  postgresql:
+    repository: postgres
+    tag: "15"
+    pullPolicy: IfNotPresent
+
+# This is for the secrets for pulling an image from a private repository
+imagePullSecrets: []
+
+nameOverride: ""
+fullnameOverride: "todo-app"
+
+# Service Account configuration
+serviceAccount:
+  create: true
+  automount: true
+  annotations: {}
+  name: ""
+
+# Pod annotations and labels
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext: {}
+securityContext: {}
+
+# Service configuration
+service:
+  frontend:
+    type: NodePort
+    port: 3000
+    nodePort: 30000
+  backend:
+    type: NodePort
+    port: 8000
+    nodePort: 30001
+  postgresql:
+    type: ClusterIP
+    port: 5432
+
+# Ingress configuration for minikube
+ingress:
+  enabled: true
+  className: "nginx"
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: todo.local
+      paths:
+        - path: /
+          pathType: Prefix
+          service: frontend
+          port: 3000
+        - path: /api
+          pathType: Prefix
+          service: backend
+          port: 8000
+  tls: []
+
+# HTTPRoute configuration (optional, for Gateway API)
+httpRoute:
+  enabled: false
+
+# Resource limits and requests
+resources:
+  frontend:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 128Mi
+  backend:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  postgresql:
+    limits:
+      cpu: 500m
+      memory: 512Mi
+    requests:
+      cpu: 100m
+      memory: 256Mi
+
+# Liveness and readiness probes
+livenessProbe:
+  frontend:
+    httpGet:
+      path: /
+      port: 3000
+    initialDelaySeconds: 30
+    periodSeconds: 10
+  backend:
+    httpGet:
+      path: /health
+      port: 8000
+    initialDelaySeconds: 10
+    periodSeconds: 10
+  postgresql:
+    tcpSocket:
+      port: 5432
+    initialDelaySeconds: 30
+    periodSeconds: 10
+
+readinessProbe:
+  frontend:
+    httpGet:
+      path: /
+      port: 3000
+    initialDelaySeconds: 5
+    periodSeconds: 5
+  backend:
+    httpGet:
+      path: /health
+      port: 8000
+    initialDelaySeconds: 5
+    periodSeconds: 5
+  postgresql:
+    tcpSocket:
+      port: 5432
+    initialDelaySeconds: 5
+    periodSeconds: 5
+
+# Autoscaling configuration
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 80
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  auth:
+    postgresPassword: "password"
+    username: "user"
+    password: "password"
+    database: "todo_db"
+  persistence:
+    enabled: true
+    size: 1Gi
+    storageClass: "standard"
+
+# Environment variables for backend
+backend:
+  env:
+    DATABASE_URL: "postgresql://user:password@todo-app-postgresql:5432/todo_db"
+    BETTER_AUTH_SECRET: "your-super-secret-jwt-key-change-in-production"
+    OPENROUTER_API_KEY: ""
+  secrets:
+    # Add sensitive data here as Kubernetes secrets
+    # Example: API_KEY: "your-api-key"
+
+# Environment variables for frontend
+frontend:
+  env:
+    NEXT_PUBLIC_API_URL: "http://todo-app-backend:8000"
+    NODE_ENV: "production"
+
+# Additional volumes
+volumes: []
+volumeMounts: []
+
+# Node selector, tolerations, and affinity
+nodeSelector: {}
+tolerations: []
+affinity: {}

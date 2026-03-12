@@ -1,0 +1,49 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "Todo-Chatbot.fullname" . }}-test-frontend"
+  labels:
+    {{- include "Todo-Chatbot.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['{{ include "Todo-Chatbot.fullname" . }}-frontend:{{ .Values.service.frontend.port }}']
+  restartPolicy: Never
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "Todo-Chatbot.fullname" . }}-test-backend"
+  labels:
+    {{- include "Todo-Chatbot.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: wget
+      image: busybox
+      command: ['wget']
+      args: ['{{ include "Todo-Chatbot.fullname" . }}-backend:{{ .Values.service.backend.port }}/health']
+  restartPolicy: Never
+---
+{{- if .Values.postgresql.enabled }}
+apiVersion: v1
+kind: Pod
+metadata:
+  name: "{{ include "Todo-Chatbot.fullname" . }}-test-postgresql"
+  labels:
+    {{- include "Todo-Chatbot.labels" . | nindent 4 }}
+  annotations:
+    "helm.sh/hook": test
+spec:
+  containers:
+    - name: pg-isready
+      image: postgres:15
+      command: ['pg_isready']
+      args: ['-h', '{{ include "Todo-Chatbot.fullname" . }}-postgresql', '-p', '5432', '-U', '{{ .Values.postgresql.auth.username }}']
+  restartPolicy: Never
+{{- end }}

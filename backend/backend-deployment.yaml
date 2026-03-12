@@ -1,0 +1,115 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  annotations:
+    deployment.kubernetes.io/revision: "3"
+    meta.helm.sh/release-name: todo-app
+    meta.helm.sh/release-namespace: default
+  creationTimestamp: "2026-03-09T18:24:25Z"
+  generation: 3
+  labels:
+    app.kubernetes.io/component: backend
+    app.kubernetes.io/instance: todo-app
+    app.kubernetes.io/managed-by: Helm
+    app.kubernetes.io/name: Todo-Chatbot
+    app.kubernetes.io/version: 1.0.0
+    helm.sh/chart: Todo-Chatbot-1.0.0
+  name: todo-app-backend
+  namespace: default
+  resourceVersion: "9189"
+  uid: 8e346b6a-b968-4667-b8ee-81277a3cd0aa
+spec:
+  progressDeadlineSeconds: 600
+  replicas: 1
+  revisionHistoryLimit: 10
+  selector:
+    matchLabels:
+      app.kubernetes.io/component: backend
+      app.kubernetes.io/instance: todo-app
+      app.kubernetes.io/name: Todo-Chatbot
+  strategy:
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 25%
+    type: RollingUpdate
+  template:
+    metadata:
+      annotations:
+        kubectl.kubernetes.io/restartedAt: "2026-03-10T18:33:32+05:00"
+      labels:
+        app.kubernetes.io/component: backend
+        app.kubernetes.io/instance: todo-app
+        app.kubernetes.io/managed-by: Helm
+        app.kubernetes.io/name: Todo-Chatbot
+        app.kubernetes.io/version: 1.0.0
+        helm.sh/chart: Todo-Chatbot-1.0.0
+    spec:
+      containers:
+      - env:
+        - name: BETTER_AUTH_SECRET
+          value: your-super-secret-jwt-key-change-in-production
+        - name: DATABASE_URL
+          value: postgresql://user:password@todo-app-postgresql:5432/todo_db
+        - name: OPENROUTER_API_KEY
+        image: docker.io/library/todo-backend:latest
+        imagePullPolicy: Never
+        livenessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTP
+          initialDelaySeconds: 10
+          periodSeconds: 10
+          successThreshold: 1
+          timeoutSeconds: 1
+        name: backend
+        ports:
+        - containerPort: 8000
+          name: http
+          protocol: TCP
+        readinessProbe:
+          failureThreshold: 3
+          httpGet:
+            path: /health
+            port: 8000
+            scheme: HTTP
+          initialDelaySeconds: 5
+          periodSeconds: 5
+          successThreshold: 1
+          timeoutSeconds: 1
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 100m
+            memory: 256Mi
+        terminationMessagePath: /dev/termination-log
+        terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      securityContext: {}
+      serviceAccount: todo-app
+      serviceAccountName: todo-app
+      terminationGracePeriodSeconds: 30
+status:
+  conditions:
+  - lastTransitionTime: "2026-03-09T18:24:26Z"
+    lastUpdateTime: "2026-03-09T18:24:26Z"
+    message: Deployment does not have minimum availability.
+    reason: MinimumReplicasUnavailable
+    status: "False"
+    type: Available
+  - lastTransitionTime: "2026-03-10T13:33:32Z"
+    lastUpdateTime: "2026-03-10T13:33:32Z"
+    message: ReplicaSet "todo-app-backend-7bc6cfdb74" is progressing.
+    reason: ReplicaSetUpdated
+    status: "True"
+    type: Progressing
+  observedGeneration: 3
+  replicas: 2
+  terminatingReplicas: 0
+  unavailableReplicas: 2
+  updatedReplicas: 1
