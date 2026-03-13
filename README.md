@@ -16,7 +16,7 @@ A full-stack **Todo application with chatbot integration** built using modern te
 
 ---
 
-## 🛠 Tech Stack
+# 🛠 Tech Stack
 
 | Layer            | Technology                   |
 | ---------------- | ---------------------------- |
@@ -28,18 +28,38 @@ A full-stack **Todo application with chatbot integration** built using modern te
 
 ---
 
-## ⚙️ Setup & Installation
+# ⚙️ Setup & Installation
 
-### 1️⃣ Clone the Repository
+## 1️⃣ Clone the Repository
 
 ```bash
 git clone <repo-url>
-cd Hackathon-2-Phase-3-Full-Stack-Todo-Web-Application-Chatbot
+cd Hackathon-2-Phase-4-Todo-Chatbot-Docker-Kubernetes-Deployment
 ```
 
 ---
 
-### 2️⃣ Build Docker Images
+## 2️⃣ Verify Docker is Running
+
+Before starting the project, make sure Docker is running.
+
+```bash
+docker ps
+```
+
+---
+
+## 3️⃣ Start Minikube Cluster
+
+Start the Kubernetes cluster using Docker driver.
+
+```bash
+minikube start --driver=docker
+```
+
+---
+
+## 4️⃣ Build Docker Images
 
 ```bash
 docker build -t todo-backend:latest ./Todo-Chatbot/backend
@@ -48,7 +68,7 @@ docker build -t todo-frontend:latest ./Todo-Chatbot/frontend
 
 ---
 
-### 3️⃣ Load Images into Minikube
+## 5️⃣ Load Images into Minikube
 
 ```bash
 minikube image load todo-backend:latest
@@ -57,7 +77,7 @@ minikube image load todo-frontend:latest
 
 ---
 
-### 4️⃣ Deploy Kubernetes Resources
+## 6️⃣ Deploy Kubernetes Resources
 
 ```bash
 kubectl apply -f k8s/
@@ -65,7 +85,7 @@ kubectl apply -f k8s/
 
 ---
 
-### 5️⃣ Check Pods Status
+## 7️⃣ Check Pods Status
 
 ```bash
 kubectl get pods -w
@@ -73,15 +93,16 @@ kubectl get pods -w
 
 ---
 
-### 6️⃣ Access the Application
+## 8️⃣ Access the Application
 
 ```bash
 minikube service todo-app-frontend
+minikube service todo-app-backend
 ```
 
 ---
 
-## 🧰 Troubleshooting
+# 🧰 Troubleshooting
 
 ### Backend psycopg2 Error
 
@@ -97,7 +118,7 @@ kubectl set image deployment/todo-app-frontend frontend=docker.io/library/todo-f
 
 ---
 
-## 📁 Project Structure
+# 📁 Project Structure
 
 ```
 Todo-Chatbot/
@@ -113,7 +134,7 @@ Todo-Chatbot/
 
 ---
 
-## 📌 Notes
+# 📌 Notes
 
 * Make sure **Docker Desktop** and **Minikube** are installed before running the project.
 * This project was developed as part of **Hackathon 2 – Phase 4**.
@@ -121,7 +142,7 @@ Todo-Chatbot/
 
 ---
 
-## 👨‍💻 Author
+# 👨‍💻 Author
 
 **Ayaan Zeeshan**
 Computer Science Student | Web & AI Developer
